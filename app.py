@@ -2,10 +2,13 @@
 AluBL Pro v4.4 — Main App (Login + Register + Paywall + Navigation).
 """
 import html
+import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import streamlit as st
 import requests
+from dotenv import load_dotenv
+
 from config import COMPANY
 from modules.db import init_db, backup_db
 from views.dashboard import render_dashboard
@@ -24,6 +27,12 @@ from views.analyses import render_analyses
 from views.database import render_database
 from views.depenses import render_depenses
 from views.planning import render_planning
+
+# ═══════════════════════════════════════════════════════════
+# ENVIRONMENT VARIABLES
+# ═══════════════════════════════════════════════════════════
+load_dotenv()
+API_URL = os.getenv("API_URL", "http://localhost:8000") # 👈 الرابط من .env
 
 # ═══════════════════════════════════════════════════════════
 # HELPERS
@@ -83,7 +92,7 @@ def check_password() -> tuple[bool, str]:
             with st.spinner("جاري التحقق..."):
                 try:
                     response = requests.post(
-                        "http://localhost:8000/api/auth/login",
+                        f"{API_URL}/api/auth/login", # 👈 التعديل هنا
                         data={
                             "grant_type": "password",
                             "username": email,
@@ -121,6 +130,8 @@ def check_password() -> tuple[bool, str]:
                         return True, email
                     else:
                         st.error("❌ الإيميل ولا كلمة السر غالطين")
+                except requests.exceptions.ConnectionError: # 👈 حماية
+                    st.error("❌ السيرفر مشغول، عاود المحاولة من بعد")
                 except Exception as e:
                     st.error(f"❌ مشكل ف الاتصال: {e}")
 
@@ -153,7 +164,7 @@ def check_password() -> tuple[bool, str]:
             with st.spinner("جاري التسجيل..."):
                 try:
                     response = requests.post(
-                        "http://localhost:8000/api/auth/register",
+                        f"{API_URL}/api/auth/register", # 👈 التعديل هنا
                         json={
                             "email": email,
                             "password": password,
@@ -196,6 +207,8 @@ def check_password() -> tuple[bool, str]:
                         except:
                             error_detail = response.text
                         st.error(f"❌ مشكل في السيرفر: {error_detail}")
+                except requests.exceptions.ConnectionError: # 👈 حماية
+                    st.error("❌ السيرفر مشغول، عاود المحاولة من بعد")
                 except Exception as e:
                     st.error(f"❌ مشكل ف الاتصال بالسيرفر: {e}")
 
@@ -220,7 +233,7 @@ sub_status = None
 if token:
     try:
         res = requests.get(
-            "http://localhost:8000/api/subscription/check",
+            f"{API_URL}/api/subscription/check", # 👈 التعديل هنا
             headers={"Authorization": f"Bearer {token}"},
             timeout=5,
         )
