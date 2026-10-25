@@ -8,3 +8,5 @@ __pycache__/
 backup_old/
 backups/
 .ruff_cache/
+data/*.db
+.vscode/
