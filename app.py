@@ -1,5 +1,5 @@
 """
-AluBL Pro v4.4 — Main App (Login + Register + Paywall + Navigation).
+AluBL Pro v4.4 — Main App (Login + Register + Paywall + Navigation + RBAC).
 """
 import html
 import os
@@ -41,6 +41,61 @@ DZ_TZ = ZoneInfo("Africa/Algiers")
 
 def escape(text) -> str:
     return html.escape(str(text or ""))
+
+# ═══════════════════════════════════════════════════════════
+# 👇 1. الشجرة الكاملة (RBAC)
+# ═══════════════════════════════════════════════════════════
+ORG_TREE = {
+    "dg": {
+        "title": "🏢 المديرية العامة",
+        "pages": ["📊 Dashboard", "👥 Employés", "💵 Salaires", "💰 Comptabilité", "📈 Rapports", "📊 Analyses", "⚙️ Paramètres", "📊 قاعدة البيانات"]
+    },
+    "drh": {
+        "title": "👥 الموارد البشرية",
+        "pages": ["📊 Dashboard", "👥 Employés", "💵 Salaires", "🩺 الطبيب", "⚙️ Paramètres"]
+    },
+    "dfc": {
+        "title": "💰 المالية",
+        "pages": ["📊 Dashboard", "💰 Comptabilité", "📉 Dépenses", "📈 Rapports", "⚙️ Paramètres"]
+    },
+    "dt": {
+        "title": "🛠️ التقنية",
+        "pages": ["📊 Dashboard", "🚌 الحافلات", "🛠️ الصيانة", "📦 المخزون", "⚙️ Paramètres"]
+    },
+    "commissaire": {
+        "title": "⚖️ المفوض",
+        "pages": ["📊 Dashboard", "💰 Comptabilité", "📉 Dépenses", "📊 Analyses"]
+    },
+    "directeur_dipo": {
+        "title": "🏭 مدير الديبو",
+        "pages": ["📊 Dashboard", "🚌 الحافلات", "🧑‍✈️ الشوفورات", "🛠️ الصيانة", "📦 المخزون", "👥 Employés"]
+    },
+    "chef_service": {
+        "title": "👨‍💼 شيف سرفيس",
+        "pages": ["📊 Dashboard", "🧑‍✈️ الشوفورات", "📅 Planning", "🛠️ الصيانة"]
+    },
+    "chauffeur": {
+        "title": "🚌 الشوفور",
+        "pages": ["📊 Dashboard", "🚌 الحافلات", "📅 الوردية", "🛠️ الصيانة"]
+    },
+    "syndicat": {
+        "title": "🤝 السانديكا",
+        "pages": ["📊 Dashboard", "🗣️ الشكاوى", "📜 الحقوق"]
+    }
+}
+
+# ═══════════════════════════════════════════════════════════
+# 👇 2. دالة الصلاحيات (RBAC)
+# ═══════════════════════════════════════════════════════════
+def get_user_pages(role, business_type):
+    if business_type == "transport":
+        if role in ORG_TREE:
+            return ORG_TREE[role]["pages"]
+        else:
+            return ["📊 Dashboard", "⚙️ Paramètres"]
+    else:
+        # قائمة Aluminium
+        return ["📊 Dashboard", "📋 Bon Devis", "📦 المخزون", "👥 Employés", "💵 Salaires", "💰 Comptabilité", "⚙️ Paramètres"]
 
 # ═══════════════════════════════════════════════════════════
 # CONFIG + DB
@@ -105,7 +160,6 @@ def check_password() -> tuple[bool, str]:
                     )
                     if response.status_code == 200:
                         data = response.json()
-                        # 👇 نمسحو الذاكرة القديمة قبل ما نعمرها بالجديدة
                         st.session_state.clear()
                         
                         st.session_state["password_correct"] = True
@@ -113,6 +167,7 @@ def check_password() -> tuple[bool, str]:
                         st.session_state["token"] = data["access_token"]
                         st.session_state["tenant_id"] = data.get("tenant_id", None)
                         st.session_state["business_type"] = data.get("business_type", "aluminium")
+                        st.session_state["role"] = data.get("role", "owner") # 👈 هنا كنخزنو الدور
                         st.session_state["logo_url"] = data.get("logo_url", "")
                         st.session_state["primary_color"] = data.get("primary_color", "#1e3a5f")
                         st.session_state["company_name"] = data.get("company_name", "")
@@ -156,6 +211,11 @@ def check_password() -> tuple[bool, str]:
             ["aluminium", "hospital", "transport", "manufacturing", "construction", "retail", "it_services"],
             key="reg_business_type"
         )
+        role = st.selectbox(
+            "الدور (Role)",
+            ["dg", "drh", "dfc", "dt", "commissaire", "directeur_dipo", "chef_service", "chauffeur", "syndicat"],
+            key="reg_role"
+        )
 
         if st.button("✅ تسجيل", type="primary", use_container_width=True):
             if not company_name or not email or not password:
@@ -173,13 +233,13 @@ def check_password() -> tuple[bool, str]:
                             "company_name": company_name,
                             "company_phone": phone,
                             "business_type": business_type,
+                            "role": role, # 👈 هنا كنبعثو الدور
                         },
                         timeout=10,
                     )
                     
                     if response.status_code in [200, 201]:
                         data = response.json()
-                        # 👇 نمسحو الذاكرة القديمة قبل ما نعمرها بالجديدة
                         st.session_state.clear()
                         
                         st.session_state["password_correct"] = True
@@ -187,6 +247,7 @@ def check_password() -> tuple[bool, str]:
                         st.session_state["token"] = data.get("access_token", "")
                         st.session_state["tenant_id"] = data.get("tenant_id", None)
                         st.session_state["business_type"] = data.get("business_type", "aluminium")
+                        st.session_state["role"] = data.get("role", role) # 👈 كنخزنو الدور
                         st.session_state["logo_url"] = data.get("logo_url", "")
                         st.session_state["primary_color"] = data.get("primary_color", "#1e3a5f")
                         st.session_state["company_name"] = data.get("company_name", "")
@@ -304,7 +365,7 @@ st.markdown(
 )
 
 # ═══════════════════════════════════════════════════════════
-# NAVIGATION
+# NAVIGATION (مع RBAC)
 # ═══════════════════════════════════════════════════════════
 if "page_redirect" in st.session_state:
     redirect_page = st.session_state.pop("page_redirect")
@@ -312,28 +373,8 @@ else:
     redirect_page = None
 
 business_type = st.session_state.get("business_type", "aluminium")
-
-if business_type == "hospital":
-    pages_list = [
-        "📊 Dashboard", "👨‍⚕️ المرضى", "📅 المواعيد", "💊 الفواتير الطبية",
-        "📦 المخزون", "💰 Comptabilité", "👥 Employés", "💵 Salaires",
-        "⚙️ Paramètres", "📊 قاعدة البيانات",
-    ]
-elif business_type == "transport":
-    pages_list = [
-        "📊 Dashboard", "🚚 الشاحنات", "📦 الطلبيات", "🗺️ الرحلات",
-        "📦 المخزون", "💰 Comptabilité", "👥 Employés", "💵 Salaires",
-        "⚙️ Paramètres", "📊 قاعدة البيانات",
-    ]
-else:
-    pages_list = [
-        "📊 Dashboard", "📈 Rapports", "📊 Analyses",
-        "🏦 Comptabilité avancée", "📅 Planning",
-        "📋 Bon Devis", "🏭 Ordre de Fabrication", "🛒 Bon Achat",
-        "📦 المخزون", "💵 Paiements", "📉 Dépenses",
-        "💰 Comptabilité", "💵 Salaires", "👥 Employés",
-        "⚙️ Paramètres", "📊 قاعدة البيانات",
-    ]
+role = st.session_state.get("role", "owner")
+pages_list = get_user_pages(role, business_type)
 
 with st.sidebar:
     logo_url = st.session_state.get("logo_url", "")
@@ -345,6 +386,9 @@ with st.sidebar:
     
     if st.session_state.get("username"):
         st.caption(f"👤 مرحباً، **{escape(st.session_state['username'])}**")
+    
+    # 👇 هنا كنوري عنوان الدور
+    st.caption(f"🔹 {ORG_TREE.get(role, {}).get('title', 'مستخدم')}")
 
     default_index = 0
     if redirect_page and redirect_page in pages_list:
@@ -370,9 +414,8 @@ with st.sidebar:
     st.divider()
     st.markdown("#### 🚪 الجلسة")
     
-    # 👇 هنا التعديل: نمسحو كل الذاكرة ملي كيدير خروج
     if st.button("🚪 خروج", use_container_width=True, key="btn_logout"):
-        st.session_state.clear() # 👈 كيمسح كلشي (business_type, token, إلخ)
+        st.session_state.clear()
         st.rerun()
 
 # ═══════════════════════════════════════════════════════════
@@ -411,14 +454,22 @@ with st.spinner("جاري التحميل..."):
         render_parametres()
     elif page == "📊 قاعدة البيانات":
         render_database()
-    elif page == "👨‍⚕️ المرضى":
-        st.info("صفحة المرضى (في طور التطوير)")
-    elif page == "📅 المواعيد":
-        st.info("صفحة المواعيد (في طور التطوير)")
-    elif page == "💊 الفواتير الطبية":
-        st.info("صفحة الفواتير الطبية (في طور التطوير)")
-    elif page == "🚚 الشاحنات":
-        st.info("صفحة الشاحنات (في طور التطوير)")
+    elif page == "🚌 الحافلات":
+        st.info("صفحة الحافلات (في طور التطوير)")
+    elif page == "🧑‍✈️ الشوفورات":
+        st.info("صفحة الشوفورات (في طور التطوير)")
+    elif page == "🛠️ الصيانة":
+        st.info("صفحة الصيانة (في طور التطوير)")
+    elif page == "⛽ الوقود":
+        st.info("صفحة الوقود (في طور التطوير)")
+    elif page == "🩺 الطبيب":
+        st.info("صفحة الطبيب (في طور التطوير)")
+    elif page == "📅 الوردية":
+        st.info("صفحة الوردية (في طور التطوير)")
+    elif page == "🗣️ الشكاوى":
+        st.info("صفحة الشكاوى (في طور التطوير)")
+    elif page == "📜 الحقوق":
+        st.info("صفحة الحقوق (في طور التطوير)")
     elif page == "📦 الطلبيات":
         st.info("صفحة الطلبيات (في طور التطوير)")
     elif page == "🗺️ الرحلات":
