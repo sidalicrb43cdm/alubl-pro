@@ -32,7 +32,7 @@ from views.planning import render_planning
 # ENVIRONMENT VARIABLES
 # ═══════════════════════════════════════════════════════════
 load_dotenv()
-API_URL = os.getenv("API_URL", "http://localhost:8000") # 👈 الرابط من .env
+API_URL = os.getenv("API_URL", "http://localhost:8000")
 
 # ═══════════════════════════════════════════════════════════
 # HELPERS
@@ -92,7 +92,7 @@ def check_password() -> tuple[bool, str]:
             with st.spinner("جاري التحقق..."):
                 try:
                     response = requests.post(
-                        f"{API_URL}/api/auth/login", # 👈 التعديل هنا
+                        f"{API_URL}/api/auth/login",
                         data={
                             "grant_type": "password",
                             "username": email,
@@ -105,11 +105,13 @@ def check_password() -> tuple[bool, str]:
                     )
                     if response.status_code == 200:
                         data = response.json()
+                        # 👇 نمسحو الذاكرة القديمة قبل ما نعمرها بالجديدة
+                        st.session_state.clear()
+                        
                         st.session_state["password_correct"] = True
                         st.session_state["username"] = email
                         st.session_state["token"] = data["access_token"]
                         st.session_state["tenant_id"] = data.get("tenant_id", None)
-                        # ✅ تخزين المعلومات الجديدة
                         st.session_state["business_type"] = data.get("business_type", "aluminium")
                         st.session_state["logo_url"] = data.get("logo_url", "")
                         st.session_state["primary_color"] = data.get("primary_color", "#1e3a5f")
@@ -130,7 +132,7 @@ def check_password() -> tuple[bool, str]:
                         return True, email
                     else:
                         st.error("❌ الإيميل ولا كلمة السر غالطين")
-                except requests.exceptions.ConnectionError: # 👈 حماية
+                except requests.exceptions.ConnectionError:
                     st.error("❌ السيرفر مشغول، عاود المحاولة من بعد")
                 except Exception as e:
                     st.error(f"❌ مشكل ف الاتصال: {e}")
@@ -149,7 +151,6 @@ def check_password() -> tuple[bool, str]:
         email = st.text_input("الإيميل", key="reg_email")
         password = st.text_input("كلمة السر", type="password", key="reg_password")
         phone = st.text_input("الهاتف", key="reg_phone")
-        # ✅ إختيار نوع الشركة (للمطور)
         business_type = st.selectbox(
             "نوع الشركة",
             ["aluminium", "hospital", "transport", "manufacturing", "construction", "retail", "it_services"],
@@ -164,7 +165,7 @@ def check_password() -> tuple[bool, str]:
             with st.spinner("جاري التسجيل..."):
                 try:
                     response = requests.post(
-                        f"{API_URL}/api/auth/register", # 👈 التعديل هنا
+                        f"{API_URL}/api/auth/register",
                         json={
                             "email": email,
                             "password": password,
@@ -178,11 +179,13 @@ def check_password() -> tuple[bool, str]:
                     
                     if response.status_code in [200, 201]:
                         data = response.json()
+                        # 👇 نمسحو الذاكرة القديمة قبل ما نعمرها بالجديدة
+                        st.session_state.clear()
+                        
                         st.session_state["password_correct"] = True
                         st.session_state["username"] = email
                         st.session_state["token"] = data.get("access_token", "")
                         st.session_state["tenant_id"] = data.get("tenant_id", None)
-                        # ✅ تخزين المعلومات الجديدة
                         st.session_state["business_type"] = data.get("business_type", "aluminium")
                         st.session_state["logo_url"] = data.get("logo_url", "")
                         st.session_state["primary_color"] = data.get("primary_color", "#1e3a5f")
@@ -207,7 +210,7 @@ def check_password() -> tuple[bool, str]:
                         except:
                             error_detail = response.text
                         st.error(f"❌ مشكل في السيرفر: {error_detail}")
-                except requests.exceptions.ConnectionError: # 👈 حماية
+                except requests.exceptions.ConnectionError:
                     st.error("❌ السيرفر مشغول، عاود المحاولة من بعد")
                 except Exception as e:
                     st.error(f"❌ مشكل ف الاتصال بالسيرفر: {e}")
@@ -224,7 +227,7 @@ if not _authenticated:
     st.stop()
 
 # ═══════════════════════════════════════════════════════════
-# PAYWALL — التحقق من الاشتراك (معطل مؤقتاً للتجربة)
+# PAYWALL (معطل مؤقتاً)
 # ═══════════════════════════════════════════════════════════
 token = st.session_state.get("token")
 tenant_id = st.session_state.get("tenant_id")
@@ -233,7 +236,7 @@ sub_status = None
 if token:
     try:
         res = requests.get(
-            f"{API_URL}/api/subscription/check", # 👈 التعديل هنا
+            f"{API_URL}/api/subscription/check",
             headers={"Authorization": f"Bearer {token}"},
             timeout=5,
         )
@@ -243,9 +246,7 @@ if token:
     except Exception:
         sub_status = None
 
-# ⚠️ هنا التعديل: عطلنا الـ Paywall مؤقتاً
 if False:
-    # ... (نفس الكود القديم)
     st.stop()
 
 # ═══════════════════════════════════════════════════════════
@@ -312,7 +313,6 @@ else:
 
 business_type = st.session_state.get("business_type", "aluminium")
 
-# ✅ القائمة الجانبية حسب نوع الشركة
 if business_type == "hospital":
     pages_list = [
         "📊 Dashboard", "👨‍⚕️ المرضى", "📅 المواعيد", "💊 الفواتير الطبية",
@@ -336,7 +336,6 @@ else:
     ]
 
 with st.sidebar:
-    # ✅ اللوغو والإسم
     logo_url = st.session_state.get("logo_url", "")
     company_name = st.session_state.get("company_name", COMPANY['name'])
     
@@ -370,11 +369,10 @@ with st.sidebar:
 
     st.divider()
     st.markdown("#### 🚪 الجلسة")
+    
+    # 👇 هنا التعديل: نمسحو كل الذاكرة ملي كيدير خروج
     if st.button("🚪 خروج", use_container_width=True, key="btn_logout"):
-        st.session_state["password_correct"] = False
-        st.session_state["username"] = ""
-        st.session_state["tenant_id"] = None
-        st.cache_data.clear()
+        st.session_state.clear() # 👈 كيمسح كلشي (business_type, token, إلخ)
         st.rerun()
 
 # ═══════════════════════════════════════════════════════════
@@ -413,7 +411,6 @@ with st.spinner("جاري التحميل..."):
         render_parametres()
     elif page == "📊 قاعدة البيانات":
         render_database()
-    # ✅ الصفحات الجديدة (المستشفى، النقل...)
     elif page == "👨‍⚕️ المرضى":
         st.info("صفحة المرضى (في طور التطوير)")
     elif page == "📅 المواعيد":
