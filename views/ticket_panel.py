@@ -1,4 +1,4 @@
-"""AluBL Pro — Ticket Panel (Tickets & Sales)."""
+"""AluBL Pro — Ticket Panel (Tickets & Sales - Secure)."""
 import streamlit as st
 import pandas as pd
 import requests
@@ -11,9 +11,14 @@ API_URL = os.getenv("API_URL", "http://localhost:8000")
 def render_ticket_panel():
     st.subheader("🎫 تسيير التيكيات (Tickets)")
     token = st.session_state.get("token")
+    
+    # 🛡️ حماية: إلا ما كانش التوكن، ما تقدرش تدخل
+    if not token:
+        st.error("⛔ غير مصرح لك بالدخول. يرجى تسجيل الدخول.")
+        return
+
     headers = {"Authorization": f"Bearer {token}"}
 
-    # 2 تابات: تسجيل التيكي + جدول المبيعات
     tab1, tab2 = st.tabs(["➕ بيع تيكي جديد", "📊 جدول المبيعات"])
 
     # ==========================================
@@ -38,77 +43,77 @@ def render_ticket_panel():
                         "price": price,
                         "driver_name": driver_name
                     }
-                    res = requests.post(f"{API_URL}/api/tickets/", json=payload, headers=headers)
-                    if res.status_code == 200:
-                        st.success("✅ تم تسجيل التيكي بنجاح!")
-                        st.rerun()
-                    else:
-                        st.error(f"❌ فشل: {res.text}")
+                    try:
+                        res = requests.post(f"{API_URL}/api/tickets/", json=payload, headers=headers, timeout=10)
+                        if res.status_code == 200:
+                            st.success("✅ تم تسجيل التيكي بنجاح!")
+                            st.rerun()
+                        else:
+                            st.error(f"❌ فشل: {res.text}")
+                    except Exception as e:
+                        st.error(f"❌ مشكل ف الاتصال: {e}")
                 else:
                     st.warning("عمّر رقم الحافلة، اسم الشوفور، والثمن.")
 
     # ==========================================
-    # TAB 2: جدول المبيعات (Pivot Table)
+    # TAB 2: جدول المبيعات
     # ==========================================
     with tab2:
         st.markdown("### 📊 جدول مبيعات التيكيات (حسب الحافلة والنهار)")
         
-        res_tickets = requests.get(f"{API_URL}/api/tickets/", headers=headers)
-        
-        if res_tickets.status_code == 200:
-            tickets_data = res_tickets.json()
-            if tickets_data:
-                df_tickets = pd.DataFrame(tickets_data)
-                
-                # 1. نحولو التاريخ لـ datetime ونتأكدو من الأعمدة
-                df_tickets['created_at'] = pd.to_datetime(df_tickets['created_at'], errors='coerce')
-                df_tickets = df_tickets.dropna(subset=['created_at'])
-                
-                # 2. نستخرجو النهار
-                df_tickets['day'] = df_tickets['created_at'].dt.day
-                
-                # 3. نعملو الجدول الدوار (الحافلات × الأيام = مجموع المبلغ)
-                pivot_tickets = df_tickets.pivot_table(
-                    index=['bus_number'],
-                    columns='day',
-                    values='price',
-                    aggfunc='sum'
-                ).fillna(0) # نعطيو 0 بلاصة الفراغ
-                
-                # 4. نرتبو الأيام من 1 لـ 31
-                all_days = list(range(1, 32))
-                for d in all_days:
-                    if d not in pivot_tickets.columns:
-                        pivot_tickets[d] = 0
-                pivot_tickets = pivot_tickets[all_days]
-
-                # 5. نحولو الجدول لنصوص (باش نقبلو الحروف L, M, M...) ونحيدو 0
-                pivot_tickets = pivot_tickets.astype(str)
-                pivot_tickets = pivot_tickets.replace('0', '') 
-                
-                # 6. نضيفو صف الأيام (J, V, S...)
-                days_fr = ["L", "M", "M", "J", "V", "S", "D"]
-                sample_date = df_tickets['created_at'].iloc[0]
-                start_of_month = sample_date.replace(day=1)
-                
-                days_row = []
-                for d in all_days:
-                    current_day = start_of_month + pd.Timedelta(days=d-1)
-                    days_row.append(days_fr[current_day.weekday()])
+        try:
+            res_tickets = requests.get(f"{API_URL}/api/tickets/", headers=headers, timeout=10)
+            
+            if res_tickets.status_code == 200:
+                tickets_data = res_tickets.json()
+                if tickets_data:
+                    df_tickets = pd.DataFrame(tickets_data)
                     
-                pivot_tickets.loc['JOURS', :] = days_row
-                
-                # 7. نرتبو باش صف الأيام يجي فوق
-                new_index = ['JOURS'] + [x for x in pivot_tickets.index if x != 'JOURS']
-                pivot_tickets = pivot_tickets.loc[new_index]
-                
-                st.dataframe(pivot_tickets, use_container_width=True)
-                
-                # 8. المجموع الكلي
-                total_money = df_tickets['price'].sum()
-                st.success(f"💰 مجموع المبيعات: {total_money:,.2f} DZD")
-                
+                    # تحويل التاريخ بأمان
+                    df_tickets['created_at'] = pd.to_datetime(df_tickets['created_at'], errors='coerce', utc=True)
+                    df_tickets = df_tickets.dropna(subset=['created_at'])
+                    
+                    if not df_tickets.empty:
+                        df_tickets['day'] = df_tickets['created_at'].dt.day
+                        
+                        pivot_tickets = df_tickets.pivot_table(
+                            index=['bus_number'],
+                            columns='day',
+                            values='price',
+                            aggfunc='sum'
+                        ).fillna(0)
+                        
+                        all_days = list(range(1, 32))
+                        for d in all_days:
+                            if d not in pivot_tickets.columns:
+                                pivot_tickets[d] = 0
+                        pivot_tickets = pivot_tickets[all_days]
+
+                        pivot_tickets = pivot_tickets.astype(str)
+                        pivot_tickets = pivot_tickets.replace('0', '')
+                        
+                        days_fr = ["L", "M", "M", "J", "V", "S", "D"]
+                        sample_date = df_tickets['created_at'].iloc[0]
+                        start_of_month = sample_date.replace(day=1)
+                        
+                        days_row = []
+                        for d in all_days:
+                            current_day = start_of_month + pd.Timedelta(days=d-1)
+                            days_row.append(days_fr[current_day.weekday()])
+                            
+                        pivot_tickets.loc['JOURS', :] = days_row
+                        new_index = ['JOURS'] + [x for x in pivot_tickets.index if x != 'JOURS']
+                        pivot_tickets = pivot_tickets.loc[new_index]
+                        
+                        st.dataframe(pivot_tickets, use_container_width=True)
+                        
+                        total_money = df_tickets['price'].sum()
+                        st.success(f"💰 مجموع المبيعات: {total_money:,.2f} DZD")
+                    else:
+                        st.info("التواريخ المسجلة ماشي صالحة.")
+                else:
+                    st.info("ما كاين حتى تيكي مسجل باش نعرضو الجدول.")
             else:
-                st.info("ما كاين حتى تيكي مسجل باش نعرضو الجدول.")
-        else:
-            st.error("❌ فشل جلب التيكيات.")
+                st.error("❌ فشل جلب التيكيات (تأكد من صلاحياتك).")
+        except Exception as e:
+            st.error(f"❌ مشكل ف الاتصال بالـ API: {e}")
