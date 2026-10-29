@@ -60,36 +60,51 @@ def render_ticket_panel():
             if tickets_data:
                 df_tickets = pd.DataFrame(tickets_data)
                 
-                df_tickets['created_at'] = pd.to_datetime(df_tickets['created_at'])
+                # 1. نحولو التاريخ لـ datetime ونتأكدو من الأعمدة
+                df_tickets['created_at'] = pd.to_datetime(df_tickets['created_at'], errors='coerce')
+                df_tickets = df_tickets.dropna(subset=['created_at'])
+                
+                # 2. نستخرجو النهار
                 df_tickets['day'] = df_tickets['created_at'].dt.day
                 
-                # Pivot: الحافلات (صفوف) x الأيام (أعمدة) -> المجموع (قيم)
+                # 3. نعملو الجدول الدوار (الحافلات × الأيام = مجموع المبلغ)
                 pivot_tickets = df_tickets.pivot_table(
                     index=['bus_number'],
                     columns='day',
                     values='price',
                     aggfunc='sum'
-                ).fillna("")
+                ).fillna(0) # نعطيو 0 بلاصة الفراغ
                 
+                # 4. نرتبو الأيام من 1 لـ 31
                 all_days = list(range(1, 32))
                 for d in all_days:
                     if d not in pivot_tickets.columns:
-                        pivot_tickets[d] = ""
+                        pivot_tickets[d] = 0
                 pivot_tickets = pivot_tickets[all_days]
 
-                # 👇 التعديل السحري: كنحولو الجدول كامل لنصوص باش نقبلو الحروف
+                # 5. نحولو الجدول لنصوص (باش نقبلو الحروف L, M, M...) ونحيدو 0
                 pivot_tickets = pivot_tickets.astype(str)
+                pivot_tickets = pivot_tickets.replace('0', '') 
                 
-                # صف الأيام
+                # 6. نضيفو صف الأيام (J, V, S...)
                 days_fr = ["L", "M", "M", "J", "V", "S", "D"]
-                days_row = [days_fr[(d-1) % 7] for d in all_days]
+                sample_date = df_tickets['created_at'].iloc[0]
+                start_of_month = sample_date.replace(day=1)
+                
+                days_row = []
+                for d in all_days:
+                    current_day = start_of_month + pd.Timedelta(days=d-1)
+                    days_row.append(days_fr[current_day.weekday()])
+                    
                 pivot_tickets.loc['JOURS', :] = days_row
                 
+                # 7. نرتبو باش صف الأيام يجي فوق
                 new_index = ['JOURS'] + [x for x in pivot_tickets.index if x != 'JOURS']
                 pivot_tickets = pivot_tickets.loc[new_index]
                 
                 st.dataframe(pivot_tickets, use_container_width=True)
                 
+                # 8. المجموع الكلي
                 total_money = df_tickets['price'].sum()
                 st.success(f"💰 مجموع المبيعات: {total_money:,.2f} DZD")
                 
