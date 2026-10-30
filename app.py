@@ -1,5 +1,5 @@
 """
-AluBL Transport Pro v1.0 — Main App (Login + Register + Navigation + RBAC + Notifications + Import + OCR + User Management + Vehicles + Maintenance + Tickets).
+AluBL Transport Pro v1.0 — Main App (Login + Register + Navigation + RBAC + Notifications + Import + User Management + Vehicles + Maintenance + Tickets).
 """
 import html
 import os
@@ -10,10 +10,10 @@ import requests
 import pandas as pd
 from dotenv import load_dotenv
 
-# 👇 استيرادات OCR
-from PIL import Image
-import pytesseract
-pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+# 👇 استيرادات OCR (محيدة للـ Demo باش ما تطيحش فـ Render)
+# from PIL import Image
+# import pytesseract
+# pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
 
 from config import COMPANY
 from modules.db import init_db, backup_db
@@ -27,7 +27,7 @@ from views.depenses import render_depenses
 from views.database import render_database
 from views.maintenance import render_maintenance
 from views.dt_panel import render_dt_panel
-from views.ticket_panel import render_ticket_panel  # 👈 ربطنا التيكيات
+from views.ticket_panel import render_ticket_panel
 
 # ═══════════════════════════════════════════════════════════
 # ENVIRONMENT VARIABLES
@@ -452,7 +452,7 @@ with st.spinner("جاري التحميل..."):
     if page == "📊 Dashboard":
         render_dashboard()
     elif page == "📥 استيراد":
-        st.subheader("📥 استيراد البيانات (Excel / CSV / Photo)")
+        st.subheader("📥 استيراد البيانات (Excel / CSV)")
         
         st.markdown("### 📄 استيراد من Excel / CSV")
         uploaded_file = st.file_uploader("حمّل ملف Excel ولا CSV", type=["xlsx", "csv"], key="excel_uploader")
@@ -499,18 +499,7 @@ with st.spinner("جاري التحميل..."):
         st.divider()
         
         st.markdown("### 📸 استيراد من صورة (OCR)")
-        uploaded_img = st.file_uploader("حمّل صورة الورقة", type=["jpg", "jpeg", "png"], key="img_uploader")
-        
-        if uploaded_img:
-            try:
-                img = Image.open(uploaded_img)
-                st.image(img, caption="الصورة اللي رفعتيها", use_column_width=True)
-                
-                if st.button("🔍 استخراج النص"):
-                    text = pytesseract.image_to_string(img, lang="ara+fra")
-                    st.text_area("النص المستخرج", text, height=200)
-            except Exception as e:
-                st.error(f"❌ مشكل ف OCR: {e}")
+        st.info("⚠️ هاد الميزة (OCR) راهي في طور التطوير، وغادي تكون متاحة فـ النسخة الجاية.")
     elif page == "👤 تسيير المستخدمين":
         st.subheader("👤 تسيير المستخدمين")
         
@@ -648,7 +637,7 @@ with st.spinner("جاري التحميل..."):
     elif page == "📋 لوحة التقنية (DT)":
         render_dt_panel()
     elif page == "🎫 التيكيات":
-        render_ticket_panel()  # 👈 هنا ربطنا صفحة التيكيات
+        render_ticket_panel()
     elif page == "💰 Comptabilité":
         render_comptabilite()
     elif page == "📉 Dépenses":
