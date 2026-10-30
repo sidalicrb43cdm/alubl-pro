@@ -144,7 +144,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ═══════════════════════════════════════════════════════════
-# AUTHENTIFICATION
+# AUTHENTIFICATION (نفس طريقة Swagger بالضبط)
 # ═══════════════════════════════════════════════════════════
 def check_password() -> tuple[bool, str]:
     if st.session_state.get("password_correct", False):
@@ -172,9 +172,14 @@ def check_password() -> tuple[bool, str]:
                         response = requests.post(
                             f"{API_URL}/api/auth/login",
                             data={
-                                "grant_type": "password", "username": email, "password": password,
-                                "scope": "", "client_id": "string", "client_secret": "string",
+                                "grant_type": "password",
+                                "username": email.strip(), # 👈 مسحنا أي مسافة زايدة
+                                "password": password.strip(), # 👈 مسحنا أي مسافة زايدة
+                                "scope": "",
+                                "client_id": "string",
+                                "client_secret": "string",
                             },
+                            headers={"Content-Type": "application/x-www-form-urlencoded"}, # 👈 هادي هي اللي كتخليها بحال Swagger
                             timeout=10,
                         )
                         if response.status_code == 200:
@@ -218,7 +223,7 @@ def check_password() -> tuple[bool, str]:
                     try:
                         response = requests.post(
                             f"{API_URL}/api/auth/register",
-                            json={"email": email, "password": password, "name": company_name, "company_name": company_name, "company_phone": phone, "business_type": business_type},
+                            json={"email": email.strip(), "password": password.strip(), "name": company_name, "company_name": company_name, "company_phone": phone, "business_type": business_type},
                             timeout=10,
                         )
                         if response.status_code in [200, 201]:
