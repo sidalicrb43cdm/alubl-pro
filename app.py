@@ -16,7 +16,8 @@ from dotenv import load_dotenv
 # pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
 
 from config import COMPANY
-from modules.db import init_db, backup_db
+# 👇 حيدنا init_db و backup_db حيت ما محتاجينهمش فـ Render
+# from modules.db import init_db, backup_db
 from views.dashboard import render_dashboard
 from views.employes import render_employes
 from views.salaires import render_salaires
@@ -120,20 +121,21 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-@st.cache_resource
-def _init_db_once():
-    init_db()
-    return True
-_init_db_once()
+# 👇 حيدنا _init_db_once حيت ما محتاجينهاش فـ Render
+# @st.cache_resource
+# def _init_db_once():
+#     init_db()
+#     return True
+# _init_db_once()
 
-if "last_auto_backup" not in st.session_state:
-    st.session_state["last_auto_backup"] = None
-
-_now = datetime.now(tz=DZ_TZ)
-_last = st.session_state["last_auto_backup"]
-if _last is None or (_now - _last).total_seconds() > 3600:
-    backup_db()
-    st.session_state["last_auto_backup"] = _now
+# 👇 حيدنا النسخ الاحتياطي حيت ما محتاجينهاش فـ Render
+# if "last_auto_backup" not in st.session_state:
+#     st.session_state["last_auto_backup"] = None
+# _now = datetime.now(tz=DZ_TZ)
+# _last = st.session_state["last_auto_backup"]
+# if _last is None or (_now - _last).total_seconds() > 3600:
+#     backup_db()
+#     st.session_state["last_auto_backup"] = _now
 
 # ═══════════════════════════════════════════════════════════
 # AUTHENTIFICATION (Login + Register)
@@ -431,12 +433,7 @@ with st.sidebar:
 
     st.markdown("#### 💾 النسخ الاحتياطي")
     if st.button("💾 نسخة احتياطية", use_container_width=True, key="btn_backup"):
-        with st.spinner("جاري النسخ..."):
-            path = backup_db()
-        if path:
-            st.success(f"✅ تم: {path}")
-        else:
-            st.error("❌ فشل النسخ")
+        st.info("ℹ️ النسخ الاحتياطي متاح غير فـ النسخة المحلية.")
 
     st.divider()
     st.markdown("#### 🚪 الجلسة")
