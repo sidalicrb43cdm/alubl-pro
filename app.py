@@ -18,10 +18,10 @@ from views.stock import render_stock
 from views.parametres import render_parametres
 from views.comptabilite import render_comptabilite
 from views.depenses import render_depenses
-from views.database import render_database
 from views.maintenance import render_maintenance
 from views.dt_panel import render_dt_panel
 from views.ticket_panel import render_ticket_panel
+# 👇 حيدنا views.database حيت هو اللي كان كيخلي الخطأ
 
 # ═══════════════════════════════════════════════════════════
 # ENVIRONMENT VARIABLES
@@ -33,12 +33,12 @@ def escape(text) -> str:
     return html.escape(str(text or ""))
 
 # ═══════════════════════════════════════════════════════════
-# 👇 1. الشجرة الكاملة (RBAC)
+# 👇 1. الشجرة الكاملة (RBAC) - بلا قاعدة البيانات
 # ═══════════════════════════════════════════════════════════
 ORG_TREE = {
     "dg": {
         "title": "🏢 المديرية العامة",
-        "pages": ["📊 Dashboard", "📥 استيراد", "📩 الإشعارات", "👥 Employés", "👤 تسيير المستخدمين", "💵 Salaires", "💰 Comptabilité", "📉 Dépenses", "🎫 التيكيات", "📈 Rapports", "📊 Analyses", "⚙️ Paramètres", "📊 قاعدة البيانات"]
+        "pages": ["📊 Dashboard", "📥 استيراد", "📩 الإشعارات", "👥 Employés", "👤 تسيير المستخدمين", "💵 Salaires", "💰 Comptabilité", "📉 Dépenses", "🎫 التيكيات", "📈 Rapports", "📊 Analyses", "⚙️ Paramètres"]
     },
     "drh": {
         "title": "👥 الموارد البشرية",
@@ -326,7 +326,6 @@ with st.spinner("جاري التحميل..."):
     elif page == "👥 Employés": render_employes()
     elif page == "📦 المخزون": render_stock()
     elif page == "⚙️ Paramètres": render_parametres()
-    elif page == "📊 قاعدة البيانات": render_database()
     elif page == "📩 الإشعارات": st.info("صفحة الإشعارات (طور التطوير)")
     elif page == "🚌 الحافلات": st.info("صفحة الحافلات (طور التطوير)")
     else: st.info("الصفحة راهي في طور التطوير.")
