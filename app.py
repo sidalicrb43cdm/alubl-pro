@@ -15,13 +15,11 @@ from views.dashboard import render_dashboard
 from views.employes import render_employes
 from views.salaires import render_salaires
 from views.stock import render_stock
-from views.parametres import render_parametres
 from views.comptabilite import render_comptabilite
 from views.depenses import render_depenses
 from views.maintenance import render_maintenance
 from views.dt_panel import render_dt_panel
 from views.ticket_panel import render_ticket_panel
-# 👇 حيدنا views.database حيت هو اللي كان كيخلي الخطأ
 
 # ═══════════════════════════════════════════════════════════
 # ENVIRONMENT VARIABLES
@@ -33,12 +31,12 @@ def escape(text) -> str:
     return html.escape(str(text or ""))
 
 # ═══════════════════════════════════════════════════════════
-# 👇 1. الشجرة الكاملة (RBAC) - بلا قاعدة البيانات
+# 👇 1. الشجرة الكاملة (RBAC) - كاملة بلا ما نحيدو حتى شي صفحة
 # ═══════════════════════════════════════════════════════════
 ORG_TREE = {
     "dg": {
         "title": "🏢 المديرية العامة",
-        "pages": ["📊 Dashboard", "📥 استيراد", "📩 الإشعارات", "👥 Employés", "👤 تسيير المستخدمين", "💵 Salaires", "💰 Comptabilité", "📉 Dépenses", "🎫 التيكيات", "📈 Rapports", "📊 Analyses", "⚙️ Paramètres"]
+        "pages": ["📊 Dashboard", "📥 استيراد", "📩 الإشعارات", "👥 Employés", "👤 تسيير المستخدمين", "💵 Salaires", "💰 Comptabilité", "📉 Dépenses", "🎫 التيكيات", "📈 Rapports", "📊 Analyses", "⚙️ Paramètres", "📊 قاعدة البيانات"]
     },
     "drh": {
         "title": "👥 الموارد البشرية",
@@ -299,7 +297,7 @@ with st.sidebar:
         st.rerun()
 
 # ═══════════════════════════════════════════════════════════
-# ROUTER
+# ROUTER (كامل بلا ما نحيدو حتى شي صفحة)
 # ═══════════════════════════════════════════════════════════
 token = st.session_state.get("token")
 headers = {"Authorization": f"Bearer {token}"}
@@ -325,7 +323,8 @@ with st.spinner("جاري التحميل..."):
     elif page == "💵 Salaires": render_salaires()
     elif page == "👥 Employés": render_employes()
     elif page == "📦 المخزون": render_stock()
-    elif page == "⚙️ Paramètres": render_parametres()
+    elif page == "⚙️ Paramètres": st.info("ℹ️ هاد الصفحة راهي في طور التحديث. غادي تكون متاحة فـ النسخة الجاية.")
+    elif page == "📊 قاعدة البيانات": st.info("ℹ️ هاد الصفحة راهي في طور التحديث. غادي تكون متاحة فـ النسخة الجاية.")
     elif page == "📩 الإشعارات": st.info("صفحة الإشعارات (طور التطوير)")
     elif page == "🚌 الحافلات": st.info("صفحة الحافلات (طور التطوير)")
     else: st.info("الصفحة راهي في طور التطوير.")
