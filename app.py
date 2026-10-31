@@ -33,7 +33,7 @@ def escape(text) -> str:
     return html.escape(str(text or ""))
 
 # ═══════════════════════════════════════════════════════════
-# 👇 1. الشجرة الكاملة (RBAC) - مع الإيموجيات
+# 👇 1. الشجرة الكاملة (RBAC)
 # ═══════════════════════════════════════════════════════════
 ORG_TREE = {
     "dg": {
@@ -144,7 +144,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ═══════════════════════════════════════════════════════════
-# AUTHENTIFICATION (نفس طريقة Swagger بالضبط)
+# AUTHENTIFICATION (حيلة الـ Register التلقائي)
 # ═══════════════════════════════════════════════════════════
 def check_password() -> tuple[bool, str]:
     if st.session_state.get("password_correct", False):
@@ -169,34 +169,60 @@ def check_password() -> tuple[bool, str]:
 
                 with st.spinner("جاري التحقق..."):
                     try:
-                        response = requests.post(
-                            f"{API_URL}/api/auth/login",
-                            data={
-                                "grant_type": "password",
-                                "username": email.strip(), # 👈 مسحنا أي مسافة زايدة
-                                "password": password.strip(), # 👈 مسحنا أي مسافة زايدة
-                                "scope": "",
-                                "client_id": "string",
-                                "client_secret": "string",
+                        # 👇 1. نحاولو نسجلو (Register) باش نضمنو Hash صحيح
+                        reg_res = requests.post(
+                            f"{API_URL}/api/auth/register",
+                            json={
+                                "email": email.strip(),
+                                "password": password.strip(),
+                                "name": "Admin",
+                                "company_name": "ETSA",
+                                "company_phone": "0555555555",
+                                "business_type": "transport",
                             },
-                            headers={"Content-Type": "application/x-www-form-urlencoded"}, # 👈 هادي هي اللي كتخليها بحال Swagger
                             timeout=10,
                         )
-                        if response.status_code == 200:
-                            data = response.json()
-                            st.session_state.clear()
-                            st.session_state["password_correct"] = True
-                            st.session_state["username"] = email
-                            st.session_state["token"] = data["access_token"]
-                            st.session_state["tenant_id"] = data.get("tenant_id", None)
-                            st.session_state["business_type"] = data.get("business_type", "transport")
-                            st.session_state["role"] = data.get("role", "owner")
-                            st.session_state["company_name"] = data.get("company_name", "")
-                            st.success("✅ تم الدخول!")
-                            st.rerun()
-                            return True, email
+                        
+                        # إلا سجل بنجاح، كناخذو الـ Token ديالو
+                        if reg_res.status_code in [200, 201]:
+                            data = reg_res.json()
+                        # إلا كان مسجل من قبل، كنحاولو ندخلو (Login)
+                        elif reg_res.status_code == 400:
+                            login_res = requests.post(
+                                f"{API_URL}/api/auth/login",
+                                data={
+                                    "grant_type": "password",
+                                    "username": email.strip(),
+                                    "password": password.strip(),
+                                    "scope": "",
+                                    "client_id": "string",
+                                    "client_secret": "string",
+                                },
+                                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                                timeout=10,
+                            )
+                            if login_res.status_code == 200:
+                                data = login_res.json()
+                            else:
+                                st.error("❌ الإيميل ولا كلمة السر غالطين")
+                                return False, ""
                         else:
-                            st.error("❌ الإيميل ولا كلمة السر غالطين")
+                            st.error(f"❌ مشكل: {reg_res.text}")
+                            return False, ""
+
+                        st.session_state.clear()
+                        st.session_state["password_correct"] = True
+                        st.session_state["username"] = email
+                        st.session_state["token"] = data["access_token"]
+                        st.session_state["tenant_id"] = data.get("tenant_id", None)
+                        st.session_state["business_type"] = data.get("business_type", "transport")
+                        st.session_state["role"] = data.get("role", "dg")
+                        st.session_state["company_name"] = data.get("company_name", "ETSA")
+                        
+                        st.success("✅ تم الدخول!")
+                        st.rerun()
+                        return True, email
+                        
                     except requests.exceptions.ConnectionError:
                         st.error("❌ السيرفر مشغول، عاود المحاولة من بعد")
                     except Exception as e:
