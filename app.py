@@ -124,12 +124,6 @@ st.markdown("""
     }
     [data-testid="stSidebar"] * { color: #1e293b !important; font-weight: 600; }
     
-    /* زر فتح الـ Sidebar (السهم) */
-    [data-testid="collapsedControl"] {
-        display: block !important;
-        visibility: visible !important;
-    }
-
     /* الهيدر */
     .app-hero {
         background: linear-gradient(135deg, #1e3a5f, #3b82f6);
