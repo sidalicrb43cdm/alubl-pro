@@ -114,16 +114,26 @@ st.markdown("""
     /* الخلفية البيضاء */
     [data-testid="stAppViewContainer"] { background-color: #ffffff; color: #1e293b; }
     
-    /* الـ Sidebar - إجبار الظهور */
+    /* إجبار الـ Sidebar تبان */
     [data-testid="stSidebar"] {
-        background-color: #f8fafc !important;
-        border-right: 1px solid #e2e8f0 !important;
         display: block !important;
         visibility: visible !important;
+        transform: none !important;
         min-width: 250px !important;
+        background-color: #f8fafc !important;
+        border-right: 1px solid #e2e8f0 !important;
     }
     [data-testid="stSidebar"] * { color: #1e293b !important; font-weight: 600; }
     
+    /* إخفاء زر إغلاق الـ Sidebar */
+    [data-testid="stSidebar"] button[kind="header"] { display: none !important; }
+
+    /* زر فتح الـ Sidebar (السهم) */
+    [data-testid="collapsedControl"] {
+        display: block !important;
+        visibility: visible !important;
+    }
+
     /* الهيدر */
     .app-hero {
         background: linear-gradient(135deg, #1e3a5f, #3b82f6);
