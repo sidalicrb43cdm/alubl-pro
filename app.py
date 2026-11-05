@@ -271,17 +271,28 @@ if not _authenticated:
     st.stop()
 
 # ═══════════════════════════════════════════════════════════
-# HEADER + NAVIGATION
+# HEADER + LOGOUT (فوق على اليمين)
 # ═══════════════════════════════════════════════════════════
 _company = st.session_state.get("company_name", "ETSA")
 
-st.markdown(f"""
-<div class="app-hero">
-    <h1>🚌 {escape(_company)} Pro</h1>
-    <p>نظام تسيير الحافلات والرحلات</p>
-</div>
-""", unsafe_allow_html=True)
+# جوج كولونات: الهيدر (8) و زر الخروج (1)
+col1, col2 = st.columns([8, 1])
+with col1:
+    st.markdown(f"""
+    <div class="app-hero">
+        <h1>🚌 {escape(_company)} Pro</h1>
+        <p>نظام تسيير الحافلات والرحلات</p>
+    </div>
+    """, unsafe_allow_html=True)
+with col2:
+    st.markdown("<div style='margin-top: 30px;'></div>", unsafe_allow_html=True)
+    if st.button("🚪 خروج", key="logout_top"):
+        st.session_state.clear()
+        st.rerun()
 
+# ═══════════════════════════════════════════════════════════
+# SIDEBAR NAVIGATION
+# ═══════════════════════════════════════════════════════════
 role = st.session_state.get("role", "owner")
 pages_list = get_user_pages(role, st.session_state.get("business_type", "transport"))
 
