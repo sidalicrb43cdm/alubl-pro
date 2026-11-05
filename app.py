@@ -104,7 +104,7 @@ st.set_page_config(
 )
 
 # ═══════════════════════════════════════════════════════════
-# CSS (CLEAN LIGHT THEME)
+# CSS (CLEAN LIGHT THEME + FORCE SIDEBAR)
 # ═══════════════════════════════════════════════════════════
 st.markdown("""
 <style>
@@ -113,8 +113,22 @@ st.markdown("""
     
     /* الخلفية البيضاء */
     [data-testid="stAppViewContainer"] { background-color: #ffffff; color: #1e293b; }
-    [data-testid="stSidebar"] { background-color: #f8fafc; border-right: 1px solid #e2e8f0; }
+    
+    /* الـ Sidebar - إجبار الظهور */
+    [data-testid="stSidebar"] {
+        background-color: #f8fafc !important;
+        border-right: 1px solid #e2e8f0 !important;
+        display: block !important;
+        visibility: visible !important;
+        min-width: 250px !important;
+    }
     [data-testid="stSidebar"] * { color: #1e293b !important; font-weight: 600; }
+    
+    /* زر فتح الـ Sidebar (السهم) */
+    [data-testid="collapsedControl"] {
+        display: block !important;
+        visibility: visible !important;
+    }
 
     /* الهيدر */
     .app-hero {
@@ -275,7 +289,6 @@ if not _authenticated:
 # ═══════════════════════════════════════════════════════════
 _company = st.session_state.get("company_name", "ETSA")
 
-# جوج كولونات: الهيدر (8) و زر الخروج (1)
 col1, col2 = st.columns([8, 1])
 with col1:
     st.markdown(f"""
