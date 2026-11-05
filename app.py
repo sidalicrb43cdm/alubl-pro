@@ -31,7 +31,7 @@ def escape(text) -> str:
     return html.escape(str(text or ""))
 
 # ═══════════════════════════════════════════════════════════
-# 👇 1. الشجرة الكاملة (RBAC) - كاملة بلا ما نحيدو حتى شي صفحة
+# 👇 1. الشجرة الكاملة (RBAC)
 # ═══════════════════════════════════════════════════════════
 ORG_TREE = {
     "dg": {
@@ -104,17 +104,30 @@ st.set_page_config(
 )
 
 # ═══════════════════════════════════════════════════════════
-# CSS (DIGITAL DARK THEME)
+# CSS (DIGITAL DARK THEME + WHITE SIDEBAR)
 # ═══════════════════════════════════════════════════════════
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
     html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     
+    /* الخلفية الغامقة */
     [data-testid="stAppViewContainer"] { background-color: #0f172a; color: #f8fafc; }
-    [data-testid="stSidebar"] { background-color: #1e293b; border-right: 1px solid #334155; }
-    [data-testid="stSidebar"] * { color: #f8fafc !important; font-weight: 600; }
+    
+    /* القائمة اليسرى بيضاء والكتابة غامقة */
+    [data-testid="stSidebar"] {
+        background-color: #ffffff !important;
+        border-right: 1px solid #e2e8f0;
+    }
+    [data-testid="stSidebar"] * {
+        color: #1e293b !important;
+    }
+    [data-testid="stSidebar"] .stRadio label {
+        color: #1e293b !important;
+        font-weight: 600;
+    }
 
+    /* الهيدر */
     .app-hero {
         background: linear-gradient(135deg, #1e3a5f, #3b82f6);
         color: white; border-radius: 16px; padding: 24px; text-align: center;
@@ -124,6 +137,7 @@ st.markdown("""
     .app-hero h1 { margin: 0; font-size: 2rem; font-weight: 700; }
     .app-hero p { margin: 0.5rem 0 0; color: #dceffc; font-size: 1rem; }
     
+    /* الأزرار */
     div[data-testid="stButton"] > button {
         background: linear-gradient(135deg, #3b82f6, #8b5cf6);
         color: white; border-radius: 12px; border: none; font-weight: 600;
@@ -131,6 +145,7 @@ st.markdown("""
     }
     div[data-testid="stButton"] > button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6); }
     
+    /* الحقول */
     .stTextInput input, .stNumberInput input, .stSelectbox select {
         background-color: #1e293b !important; color: #f8fafc !important;
         border: 1px solid #334155 !important; border-radius: 8px !important;
@@ -167,7 +182,6 @@ def check_password() -> tuple[bool, str]:
 
                 with st.spinner("جاري التحقق..."):
                     try:
-                        # 👇 1. نحاولو نسجلو (Register) باش نضمنو Hash صحيح
                         reg_res = requests.post(
                             f"{API_URL}/api/auth/register",
                             json={
@@ -181,10 +195,8 @@ def check_password() -> tuple[bool, str]:
                             timeout=10,
                         )
                         
-                        # إلا سجل بنجاح، كناخذو الـ Token ديالو
                         if reg_res.status_code in [200, 201]:
                             data = reg_res.json()
-                        # إلا كان مسجل من قبل، كنحاولو ندخلو (Login)
                         elif reg_res.status_code == 400:
                             login_res = requests.post(
                                 f"{API_URL}/api/auth/login",
@@ -297,7 +309,7 @@ with st.sidebar:
         st.rerun()
 
 # ═══════════════════════════════════════════════════════════
-# ROUTER (كامل بلا ما نحيدو حتى شي صفحة)
+# ROUTER
 # ═══════════════════════════════════════════════════════════
 token = st.session_state.get("token")
 headers = {"Authorization": f"Bearer {token}"}
