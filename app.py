@@ -1,5 +1,5 @@
 """
-AluBL Transport Pro v1.0 — Main App (Login + Register + Navigation + RBAC + Digital UI).
+AluBL Transport Pro v1.0 — Main App (Login + Register + Navigation + RBAC + Clean Light UI).
 """
 import html
 import os
@@ -104,28 +104,17 @@ st.set_page_config(
 )
 
 # ═══════════════════════════════════════════════════════════
-# CSS (DIGITAL DARK THEME + WHITE SIDEBAR)
+# CSS (CLEAN LIGHT THEME)
 # ═══════════════════════════════════════════════════════════
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
     html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     
-    /* الخلفية الغامقة */
-    [data-testid="stAppViewContainer"] { background-color: #0f172a; color: #f8fafc; }
-    
-    /* القائمة اليسرى بيضاء والكتابة غامقة */
-    [data-testid="stSidebar"] {
-        background-color: #ffffff !important;
-        border-right: 1px solid #e2e8f0;
-    }
-    [data-testid="stSidebar"] * {
-        color: #1e293b !important;
-    }
-    [data-testid="stSidebar"] .stRadio label {
-        color: #1e293b !important;
-        font-weight: 600;
-    }
+    /* الخلفية البيضاء */
+    [data-testid="stAppViewContainer"] { background-color: #ffffff; color: #1e293b; }
+    [data-testid="stSidebar"] { background-color: #f8fafc; border-right: 1px solid #e2e8f0; }
+    [data-testid="stSidebar"] * { color: #1e293b !important; font-weight: 600; }
 
     /* الهيدر */
     .app-hero {
@@ -147,17 +136,17 @@ st.markdown("""
     
     /* الحقول */
     .stTextInput input, .stNumberInput input, .stSelectbox select {
-        background-color: #1e293b !important; color: #f8fafc !important;
-        border: 1px solid #334155 !important; border-radius: 8px !important;
+        background-color: #ffffff !important; color: #1e293b !important;
+        border: 1px solid #cbd5e1 !important; border-radius: 8px !important;
     }
-    .stDataFrame { border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+    .stDataFrame { border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
     header {visibility: hidden;}
     footer {visibility: hidden;}
 </style>
 """, unsafe_allow_html=True)
 
 # ═══════════════════════════════════════════════════════════
-# AUTHENTIFICATION (حيلة الـ Register التلقائي)
+# AUTHENTIFICATION
 # ═══════════════════════════════════════════════════════════
 def check_password() -> tuple[bool, str]:
     if st.session_state.get("password_correct", False):
